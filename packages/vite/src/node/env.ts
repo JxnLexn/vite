@@ -56,7 +56,13 @@ export function loadEnv(
       // Support FIFOs (named pipes) for apps like 1Password
       if (!stat || (!stat.isFile() && !stat.isFIFO())) return []
 
-      const parsedEnv = parseEnv(fs.readFileSync(filePath, 'utf-8'))
+      const content = fs.readFileSync(filePath)
+      // Windows PowerShell redirects output to UTF-16LE with a BOM.
+      const parsedEnv = parseEnv(
+        content[0] === 0xff && content[1] === 0xfe
+          ? content.toString('utf16le', 2)
+          : content.toString('utf8'),
+      )
       return Object.entries(parsedEnv as Record<string, string>)
     }),
   )

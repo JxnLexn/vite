@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { loadEnv } from '../env'
@@ -5,6 +7,20 @@ import { loadEnv } from '../env'
 const dirname = import.meta.dirname
 
 describe('loadEnv', () => {
+  test('loads UTF-16LE env files with a byte order mark', ({
+    onTestFinished,
+  }) => {
+    const dir = fs.mkdtempSync(join(tmpdir(), 'vite-env-'))
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }))
+    fs.writeFileSync(
+      join(dir, '.env.development.local'),
+      '\uFEFFVITE_UTF16_VALUE=café\r\n',
+      'utf16le',
+    )
+
+    expect(loadEnv('development', dir).VITE_UTF16_VALUE).toBe('café')
+  })
+
   test('basic', () => {
     expect(loadEnv('development', join(dirname, './env')))
       .toMatchInlineSnapshot(`
