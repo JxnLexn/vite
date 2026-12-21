@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { PackageCache } from '../packages'
 import { findNearestMainPackageData } from '../packages'
 import type { Plugin } from '../plugin'
-import { isInNodeModules, sortObjectKeys } from '../utils'
+import { isInNodeModules, sortObjectKeys, tryStatSync } from '../utils'
 
 export interface LicenseEntry {
   /**
@@ -144,11 +144,9 @@ The app bundles dependencies which contain the following licenses:
 }
 
 function findLicenseFile(pkgDir: string) {
-  const files = fs.readdirSync(pkgDir)
-  const matchedFile = files.find((file) =>
-    licenseFiles.some((re) => re.test(file)),
-  )
-  if (matchedFile) {
-    return path.join(pkgDir, matchedFile)
+  for (const file of fs.readdirSync(pkgDir)) {
+    if (!licenseFiles.some((re) => re.test(file))) continue
+    const filePath = path.join(pkgDir, file)
+    if (tryStatSync(filePath)?.isFile()) return filePath
   }
 }
